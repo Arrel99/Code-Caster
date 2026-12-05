@@ -68,6 +68,7 @@ export function App() {
   const [localStats, setLocalStats] = useState<PlayerStats>(() => loadStats());
   const [savedRuns, setSavedRuns] = useState<SavedRunsMap>(() => loadAllSavedRuns());
   const [muted, setMuted] = useState<boolean>(() => sound.isMuted());
+  const [leaderboardVersion, setLeaderboardVersion] = useState<number>(0);
 
   const autoSaveTimerRef = useRef<number | null>(null);
 
@@ -289,6 +290,7 @@ export function App() {
   const handleAuthSuccess = (authUser: AuthUser, cloudSaves: SavedRunsMap) => {
     setUser(authUser);
     setSavedRuns(cloudSaves);
+    setLeaderboardVersion((v) => v + 1);
   };
 
   const handleLogout = async () => {
@@ -311,7 +313,11 @@ export function App() {
     }
     const pushCloud = () => {
       void apiSaveRun(payload.run.mode, payload).then((res) => {
-        if (res.ok) setSavedRuns(res.data.savedRuns);
+        if (res.ok) {
+          setSavedRuns(res.data.savedRuns);
+          if (res.data.user) setUser(res.data.user);
+          setLeaderboardVersion((v) => v + 1);
+        }
       });
     };
 
@@ -474,6 +480,7 @@ export function App() {
         if (res.ok) {
           setUser(res.data.user);
           setSavedRuns(res.data.savedRuns);
+          setLeaderboardVersion((v) => v + 1);
         }
       });
     }
@@ -653,6 +660,7 @@ export function App() {
           stats={effectiveStats}
           materiCompleted={materiCompleted}
           savedRuns={savedRuns}
+          leaderboardVersion={leaderboardVersion}
           muted={muted}
           onToggleMute={handleToggleMute}
           onAuthSuccess={handleAuthSuccess}

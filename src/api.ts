@@ -13,12 +13,15 @@ export interface AuthUser {
 
 export interface GlobalLeaderboardEntry {
   id: string;
+  userId?: number;
+  username?: string;
   playerName: string;
-  mode: GameMode;
+  mode: GameMode | null;
   score: number;
   stageReached: number;
   victory: boolean;
   surrendered?: boolean;
+  inProgress?: boolean;
   relicCount: number;
   date: string;
 }
@@ -110,7 +113,7 @@ export async function apiMarkMateri() {
 }
 
 export async function apiSaveRun(mode: GameMode, payload: SavedRunData) {
-  return requestJson<{ savedRuns: SavedRunsMap }>(`/saves/${mode}`, {
+  return requestJson<{ savedRuns: SavedRunsMap; user?: AuthUser }>(`/saves/${mode}`, {
     method: 'PUT',
     body: JSON.stringify(payload),
   });
@@ -136,8 +139,8 @@ export async function apiRecordRun(params: {
   });
 }
 
-export async function apiGetLeaderboard(mode: 'all' | GameMode = 'all', limit = 10) {
-  return requestJson<{ entries: GlobalLeaderboardEntry[] }>(
+export async function apiGetLeaderboard(mode: 'all' | GameMode = 'all', limit = 200) {
+  return requestJson<{ entries: GlobalLeaderboardEntry[]; totalPlayers?: number }>(
     `/leaderboard?mode=${encodeURIComponent(mode)}&limit=${limit}`
   );
 }

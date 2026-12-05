@@ -117,12 +117,12 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, { ok: true, db: 'sqlite', time: new Date().toISOString() });
     }
 
-    // 2. Global Leaderboard (public)
+    // 2. Global Leaderboard (public — returns all registered players & total count)
     if (pathname === '/api/leaderboard' && method === 'GET') {
       const mode = url.searchParams.get('mode') || 'all';
-      const limit = Number(url.searchParams.get('limit') || 15);
-      const entries = getLeaderboard(mode, limit);
-      return sendJson(res, 200, { entries });
+      const limit = Number(url.searchParams.get('limit') || 200);
+      const result = getLeaderboard(mode, limit);
+      return sendJson(res, 200, result);
     }
 
     // 3. Register
@@ -232,7 +232,8 @@ async function handleApi(req, res, url) {
           return sendJson(res, 400, { error: 'Payload save tidak lengkap.' });
         }
         const savedRuns = upsertSavedRun(auth.user.id, mode, body);
-        return sendJson(res, 200, { savedRuns });
+        const updatedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(auth.user.id);
+        return sendJson(res, 200, { savedRuns, user: formatUserRow(updatedUser) });
       }
       if (method === 'DELETE') {
         const savedRuns = deleteSavedRunForUser(auth.user.id, mode);

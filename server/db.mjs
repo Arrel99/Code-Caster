@@ -109,6 +109,27 @@ export function upsertSavedRun(userId, mode, payload) {
       payload_json = excluded.payload_json,
       saved_at = excluded.saved_at
   `).run(userId, mode, payloadStr, now);
+
+  // Sync live best score / wave to users table so mid-run saves also reflect on stats & leaderboard
+  const baseScore = Number(payload?.run?.score) || 0;
+  const battleGain = Number(payload?.battleSnapshot?.scoreGained) || 0;
+  const liveScore = Math.max(0, Math.min(9999999, Math.round(baseScore + battleGain)));
+  const liveStage = Math.max(1, Math.min(999, Math.round((Number(payload?.run?.stageIndex) || 0) + 1)));
+
+  const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+  if (userRow) {
+    const nextBestScore = Math.max(userRow.best_score, liveScore);
+    const nextBestWave =
+      mode === 'endless' ? Math.max(userRow.best_endless_wave, liveStage) : userRow.best_endless_wave;
+    if (nextBestScore !== userRow.best_score || nextBestWave !== userRow.best_endless_wave) {
+      db.prepare('UPDATE users SET best_score = ?, best_endless_wave = ? WHERE id = ?').run(
+        nextBestScore,
+        nextBestWave,
+        userId
+      );
+    }
+  }
+
   return getSavedRunsForUser(userId);
 }
 
@@ -171,56 +192,142 @@ export function recordUserRun(userRow, runData) {
   };
 }
 
-export function getLeaderboard(mode = 'all', limit = 15) {
-  const safeLimit = Math.max(1, Math.min(50, Number(limit) || 15));
-  if (mode === 'campaign' || mode === 'endless') {
-    return db
-      .prepare(`
-        SELECT r.id, r.player_name, r.mode, r.score, r.stage_reached,
-               r.victory, r.surrendered, r.relic_count, r.created_at
-        FROM run_history r
-        INNER JOIN (
-          SELECT user_id, MAX(score) AS max_score
-          FROM run_history
-          WHERE mode = ?
-          GROUP BY user_id
-        ) best ON r.user_id = best.user_id AND r.score = best.max_score AND r.mode = ?
-        GROUP BY r.user_id
-        ORDER BY r.score DESC, r.stage_reached DESC, r.created_at ASC
-        LIMIT ?
-      `)
-      .all(mode, mode, safeLimit)
-      .map(mapLeaderboardRow);
-  }
-
-  return db
-    .prepare(`
-      SELECT r.id, r.player_name, r.mode, r.score, r.stage_reached,
-             r.victory, r.surrendered, r.relic_count, r.created_at
-      FROM run_history r
-      INNER JOIN (
-        SELECT user_id, MAX(score) AS max_score
-        FROM run_history
-        GROUP BY user_id
-      ) best ON r.user_id = best.user_id AND r.score = best.max_score
-      GROUP BY r.user_id
-      ORDER BY r.score DESC, r.stage_reached DESC, r.created_at ASC
-      LIMIT ?
-    `)
-    .all(safeLimit)
-    .map(mapLeaderboardRow);
+function isBetterCandidate(a, b) {
+  if (!b) return true;
+  if (a.score !== b.score) return a.score > b.score;
+  if (a.stageReached !== b.stageReached) return a.stageReached > b.stageReached;
+  if (a.victory !== b.victory) return a.victory;
+  if (a.inProgress !== b.inProgress) return !a.inProgress;
+  return a.createdAt < b.createdAt;
 }
 
-function mapLeaderboardRow(r) {
+/**
+ * Returns global leaderboard backed by ALL registered users in `users`,
+ * combining completed `run_history` AND live active `saved_runs` so every
+ * registered player is stored and visible immediately.
+ */
+export function getLeaderboard(mode = 'all', limit = 200) {
+  const safeLimit = Math.max(1, Math.min(500, Number(limit) || 200));
+  const filterMode = mode === 'campaign' || mode === 'endless' ? mode : 'all';
+
+  const users = db
+    .prepare(
+      'SELECT id, username, display_name, best_score, best_endless_wave, total_bosses_defeated, created_at FROM users ORDER BY id ASC'
+    )
+    .all();
+
+  const runs =
+    filterMode === 'all'
+      ? db
+          .prepare(
+            'SELECT id, user_id, mode, score, stage_reached, victory, surrendered, relic_count, created_at FROM run_history'
+          )
+          .all()
+      : db
+          .prepare(
+            'SELECT id, user_id, mode, score, stage_reached, victory, surrendered, relic_count, created_at FROM run_history WHERE mode = ?'
+          )
+          .all(filterMode);
+
+  const saves =
+    filterMode === 'all'
+      ? db.prepare('SELECT user_id, mode, payload_json, saved_at FROM saved_runs').all()
+      : db.prepare('SELECT user_id, mode, payload_json, saved_at FROM saved_runs WHERE mode = ?').all(filterMode);
+
+  /** @type {Map<number, any>} */
+  const bestByUser = new Map();
+
+  for (const r of runs) {
+    const cand = {
+      mode: r.mode,
+      score: Number(r.score) || 0,
+      stageReached: Number(r.stage_reached) || 1,
+      victory: Boolean(r.victory),
+      surrendered: Boolean(r.surrendered),
+      inProgress: false,
+      relicCount: Number(r.relic_count) || 0,
+      createdAt: r.created_at,
+    };
+    if (isBetterCandidate(cand, bestByUser.get(r.user_id))) {
+      bestByUser.set(r.user_id, cand);
+    }
+  }
+
+  for (const s of saves) {
+    try {
+      const payload = JSON.parse(s.payload_json);
+      const baseScore = Number(payload?.run?.score) || 0;
+      const battleGain = Number(payload?.battleSnapshot?.scoreGained) || 0;
+      const liveScore = Math.max(0, Math.round(baseScore + battleGain));
+      const liveStage = Math.max(1, Math.round((Number(payload?.run?.stageIndex) || 0) + 1));
+      const cand = {
+        mode: s.mode,
+        score: liveScore,
+        stageReached: liveStage,
+        victory: false,
+        surrendered: false,
+        inProgress: true,
+        relicCount: Array.isArray(payload?.run?.relics) ? payload.run.relics.length : 0,
+        createdAt: s.saved_at,
+      };
+      if (isBetterCandidate(cand, bestByUser.get(s.user_id))) {
+        bestByUser.set(s.user_id, cand);
+      }
+    } catch {
+      // ignore corrupted save json
+    }
+  }
+
+  const rows = [];
+  for (const u of users) {
+    const best = bestByUser.get(u.id);
+    if (!best && filterMode !== 'all') {
+      continue;
+    }
+    const entry = best
+      ? {
+          id: `user_${u.id}_${best.mode}`,
+          userId: u.id,
+          username: u.username,
+          playerName: u.display_name,
+          mode: best.mode,
+          score: best.score,
+          stageReached: best.stageReached,
+          victory: best.victory,
+          surrendered: best.surrendered,
+          inProgress: best.inProgress,
+          relicCount: best.relicCount,
+          date: new Date(best.createdAt).toLocaleDateString('id-ID'),
+          _sortTime: u.created_at,
+        }
+      : {
+          id: `user_${u.id}_new`,
+          userId: u.id,
+          username: u.username,
+          playerName: u.display_name,
+          mode: null,
+          score: Number(u.best_score) || 0,
+          stageReached: 0,
+          victory: false,
+          surrendered: false,
+          inProgress: false,
+          relicCount: 0,
+          date: new Date(u.created_at).toLocaleDateString('id-ID'),
+          _sortTime: u.created_at,
+        };
+    rows.push(entry);
+  }
+
+  rows.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (b.stageReached !== a.stageReached) return b.stageReached - a.stageReached;
+    if (a.victory !== b.victory) return a.victory ? -1 : 1;
+    return a._sortTime < b._sortTime ? -1 : a._sortTime > b._sortTime ? 1 : 0;
+  });
+
+  const entries = rows.slice(0, safeLimit).map(({ _sortTime, ...rest }) => rest);
   return {
-    id: String(r.id),
-    playerName: r.player_name,
-    mode: r.mode,
-    score: r.score,
-    stageReached: r.stage_reached,
-    victory: Boolean(r.victory),
-    surrendered: Boolean(r.surrendered),
-    relicCount: r.relic_count,
-    date: new Date(r.created_at).toLocaleDateString('id-ID'),
+    entries,
+    totalPlayers: users.length,
   };
 }

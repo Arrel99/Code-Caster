@@ -10,6 +10,7 @@ import {
   LogIn,
   LogOut,
   Play,
+  RefreshCw,
   Swords,
   Trophy,
   UserPlus,
@@ -36,6 +37,7 @@ interface TitleViewProps {
   stats: PlayerStats;
   materiCompleted: boolean;
   savedRuns: SavedRunsMap;
+  leaderboardVersion: number;
   muted: boolean;
   onToggleMute: () => void;
   onAuthSuccess: (user: AuthUser, savedRuns: SavedRunsMap) => void;
@@ -51,6 +53,7 @@ export function TitleView({
   stats,
   materiCompleted,
   savedRuns,
+  leaderboardVersion,
   muted,
   onToggleMute,
   onAuthSuccess,
@@ -73,29 +76,36 @@ export function TitleView({
     serverOnline ? 'global_all' : 'local'
   );
   const [globalEntries, setGlobalEntries] = useState<GlobalLeaderboardEntry[]>([]);
+  const [totalPlayers, setTotalPlayers] = useState<number>(0);
   const [lbLoading, setLbLoading] = useState(false);
+  const [lbRefreshTick, setLbRefreshTick] = useState(0);
 
   const localScores = loadHighScores();
   const savedCampaign = savedRuns.campaign;
   const savedEndless = savedRuns.endless;
 
   useEffect(() => {
-    if (serverOnline && lbTab === 'local') {
-      // keep user choice
-    } else if (serverOnline && lbTab.startsWith('global_')) {
-      const mode =
-        lbTab === 'global_campaign'
-          ? 'campaign'
-          : lbTab === 'global_endless'
-            ? 'endless'
-            : 'all';
-      setLbLoading(true);
-      void apiGetLeaderboard(mode, 6).then((res) => {
-        if (res.ok) setGlobalEntries(res.data.entries);
-        setLbLoading(false);
-      });
-    }
-  }, [serverOnline, lbTab, user]);
+    if (!serverOnline || !lbTab.startsWith('global_')) return;
+    let active = true;
+    const mode =
+      lbTab === 'global_campaign'
+        ? 'campaign'
+        : lbTab === 'global_endless'
+          ? 'endless'
+          : 'all';
+    setLbLoading(true);
+    void apiGetLeaderboard(mode, 200).then((res) => {
+      if (!active) return;
+      if (res.ok) {
+        setGlobalEntries(res.data.entries);
+        setTotalPlayers(res.data.totalPlayers ?? res.data.entries.length);
+      }
+      setLbLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [serverOnline, lbTab, user, leaderboardVersion, lbRefreshTick]);
 
   useEffect(() => {
     if (serverOnline) setLbTab('global_all');
@@ -494,11 +504,16 @@ export function TitleView({
                 marginBottom: 8,
               }}
             >
-              <div className="font-pixel" style={{ color: '#3ae3ff', fontSize: '0.84rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div className="font-pixel" style={{ color: '#6ed4e6', fontSize: '0.84rem', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 {lbTab === 'local' ? <Trophy size={15} /> : <Globe size={15} />}
                 {lbTab === 'local' ? 'Rekor Lokal' : 'Leaderboard Global'}
+                {lbTab !== 'local' && totalPlayers > 0 && (
+                  <span className="px-badge px-badge-cyan" style={{ padding: '1px 6px', fontSize: '0.62rem' }}>
+                    {totalPlayers} Pemain
+                  </span>
+                )}
               </div>
-              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
                 {serverOnline && (
                   <>
                     <button
@@ -524,6 +539,18 @@ export function TitleView({
                       onClick={() => setLbTab('global_endless')}
                     >
                       Endless
+                    </button>
+                    <button
+                      type="button"
+                      className="px-btn px-btn-ghost px-btn-sm"
+                      style={{ padding: '2px 6px', fontSize: '0.64rem' }}
+                      title="Muat ulang Leaderboard Global"
+                      onClick={() => {
+                        sound.playSfx('click');
+                        setLbRefreshTick((t) => t + 1);
+                      }}
+                    >
+                      <RefreshCw size={11} />
                     </button>
                   </>
                 )}
@@ -575,30 +602,59 @@ export function TitleView({
               <p style={{ margin: 0, fontSize: '0.78rem', color: '#c9b99a' }}>Memuat papan peringkat...</p>
             ) : globalEntries.length === 0 ? (
               <p style={{ margin: 0, fontSize: '0.78rem', color: '#c9b99a' }}>
-                Belum ada skor global tercatat. Masuk akun &amp; selesaikan run untuk jadi peringkat #1!
+                {lbTab === 'global_all'
+                  ? 'Belum ada pemain terdaftar. Daftar akun untuk masuk Papan Peringkat Global!'
+                  : 'Belum ada pemain dengan catatan di mode ini.'}
               </p>
             ) : (
-              <div className="px-table-wrap">
+              <div className="px-table-wrap" style={{ maxHeight: 220, overflowY: 'auto' }}>
                 <table className="px-table">
                   <thead>
                     <tr>
-                      <th>#</th>
-                      <th>Pemain</th>
-                      <th>Mode</th>
-                      <th>Skor</th>
-                      <th>Capai</th>
+                      <th style={{ position: 'sticky', top: 0 }}>#</th>
+                      <th style={{ position: 'sticky', top: 0 }}>Pemain</th>
+                      <th style={{ position: 'sticky', top: 0 }}>Mode</th>
+                      <th style={{ position: 'sticky', top: 0 }}>Skor</th>
+                      <th style={{ position: 'sticky', top: 0 }}>Capai</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {globalEntries.slice(0, 5).map((e, i) => (
-                      <tr key={e.id}>
-                        <td>{i + 1}</td>
-                        <td style={{ fontWeight: 700, color: '#f5ebd2' }}>{e.playerName}</td>
-                        <td>{e.mode === 'campaign' ? 'Petualangan' : 'Endless'}</td>
-                        <td style={{ color: '#ffe28c', fontWeight: 700 }}>{e.score.toLocaleString('id-ID')}</td>
-                        <td>{e.mode === 'campaign' ? `B${e.stageReached}` : `W${e.stageReached}`}</td>
-                      </tr>
-                    ))}
+                    {globalEntries.map((e, i) => {
+                      const isMe = Boolean(user && (e.userId === user.id || e.username === user.username));
+                      const modeLabel =
+                        e.mode === 'campaign'
+                          ? 'Petualangan'
+                          : e.mode === 'endless'
+                            ? 'Endless'
+                            : 'Terdaftar';
+                      const stageLabel =
+                        e.mode === 'campaign'
+                          ? `B${e.stageReached}${e.inProgress ? '*' : ''}`
+                          : e.mode === 'endless'
+                            ? `W${e.stageReached}${e.inProgress ? '*' : ''}`
+                            : '-';
+                      return (
+                        <tr
+                          key={e.id}
+                          style={isMe ? { background: 'rgba(184, 140, 62, 0.16)' } : undefined}
+                        >
+                          <td>{i + 1}</td>
+                          <td style={{ fontWeight: 700, color: isMe ? '#ead094' : '#f2e7ce' }}>
+                            {e.playerName}
+                            {isMe && (
+                              <span style={{ fontSize: '0.65rem', color: '#8ee6c2', marginLeft: 5 }}>
+                                (Kamu)
+                              </span>
+                            )}
+                          </td>
+                          <td style={{ color: e.mode ? '#f2e7ce' : '#a8967a' }}>{modeLabel}</td>
+                          <td style={{ color: '#ead094', fontWeight: 700 }}>{e.score.toLocaleString('id-ID')}</td>
+                          <td title={e.inProgress ? 'Run sedang berjalan / tersimpan' : undefined}>
+                            {stageLabel}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
