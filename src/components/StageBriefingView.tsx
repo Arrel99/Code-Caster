@@ -20,6 +20,7 @@ interface StageBriefingViewProps {
   playerHp: number;
   playerMaxHp: number;
   relicCount: number;
+  hasActiveBattle?: boolean;
   onStartBattle: () => void;
   onOpenFullStudy?: () => void;
   onBackOrSaveQuit: () => void;
@@ -32,11 +33,12 @@ export function StageBriefingView({
   playerHp,
   playerMaxHp,
   relicCount,
+  hasActiveBattle = false,
   onStartBattle,
   onOpenFullStudy,
   onBackOrSaveQuit,
 }: StageBriefingViewProps) {
-  const isFirstStage = stageIndex === 0;
+  const needsSave = stageIndex > 0 || hasActiveBattle;
   const maxComparisons = (boss.cardCount * (boss.cardCount - 1)) / 2;
 
   // Quick Enter shortcut to jump into arena after reading
@@ -326,13 +328,13 @@ export function StageBriefingView({
               onBackOrSaveQuit();
             }}
           >
-            {isFirstStage ? (
+            {needsSave ? (
               <>
-                <ArrowLeft size={14} /> Layar Judul
+                <Save size={14} /> Simpan &amp; Kembali
               </>
             ) : (
               <>
-                <Save size={14} /> Simpan &amp; Keluar
+                <ArrowLeft size={14} /> Kembali
               </>
             )}
           </button>
@@ -346,7 +348,8 @@ export function StageBriefingView({
               onStartBattle();
             }}
           >
-            <Swords size={16} /> Paham! Masuk Arena Duel [Enter]
+            <Swords size={16} />{' '}
+            {hasActiveBattle ? 'Lanjutkan Duel [Enter]' : 'Paham! Masuk Arena Duel [Enter]'}
           </button>
         </div>
       </FantasyScroll>

@@ -5,9 +5,10 @@ import { FantasyScroll } from './FantasyScroll';
 
 interface StudyViewProps {
   alreadyCompleted: boolean;
+  backLabel?: string;
   onComplete: () => void;
   onStartAdventure: () => void;
-  onBackTitle: () => void;
+  onBack: () => void;
 }
 
 interface ScrollLesson {
@@ -114,9 +115,10 @@ const LESSONS: ScrollLesson[] = [
 
 export function StudyView({
   alreadyCompleted,
+  backLabel = 'Kembali',
   onComplete,
   onStartAdventure,
-  onBackTitle,
+  onBack,
 }: StudyViewProps) {
   const [step, setStep] = useState(0);
   const [passedSteps, setPassedSteps] = useState<boolean[]>(() =>
@@ -193,10 +195,10 @@ export function StudyView({
             className="px-btn px-btn-ghost px-btn-sm"
             onClick={() => {
               sound.playSfx('click');
-              onBackTitle();
+              onBack();
             }}
           >
-            <ArrowLeft size={14} /> Layar Judul
+            <ArrowLeft size={14} /> {backLabel}
           </button>
         </div>
 

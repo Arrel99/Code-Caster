@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
+  ArrowLeft,
   Flag,
   Heart,
   Save,
@@ -32,6 +33,7 @@ interface BattleViewProps {
   onToggleMute: () => void;
   initialSnapshot?: SavedBattleSnapshot;
   onAutoSave: (snapshot: SavedBattleSnapshot) => void;
+  onBackToBriefing: (snapshot: SavedBattleSnapshot) => void;
   onBattleWin: (summary: {
     remainingHp: number;
     scoreGained: number;
@@ -70,6 +72,7 @@ export function BattleView({
   onToggleMute,
   initialSnapshot,
   onAutoSave,
+  onBackToBriefing,
   onBattleWin,
   onBattleLose,
   onSaveAndQuit,
@@ -763,6 +766,12 @@ export function BattleView({
     onSaveAndQuit(buildSnapshot());
   };
 
+  const handleBackToBriefingClick = () => {
+    if (finishedRef.current || phase === 'won' || phase === 'lost') return;
+    sound.playSfx('click');
+    onBackToBriefing(buildSnapshot());
+  };
+
   const confirmSurrender = () => {
     if (finishedRef.current) return;
     finishedRef.current = true;
@@ -869,6 +878,15 @@ export function BattleView({
             </span>
           </div>
           <div style={{ display: 'flex', gap: 5, marginTop: 5, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="px-btn px-btn-ghost px-btn-sm"
+              style={{ padding: '3px 7px', fontSize: '0.65rem' }}
+              onClick={handleBackToBriefingClick}
+              title="Kembali ke Gulungan Materi babak ini tanpa kehilangan progres duel"
+            >
+              <ArrowLeft size={11} /> Materi
+            </button>
             <button
               type="button"
               className="px-btn px-btn-cyan px-btn-sm"

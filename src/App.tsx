@@ -33,11 +33,17 @@ import type { GameMode, RelicDef, RelicId, RunState, SavedBattleSnapshot, SavedR
 
 type Screen =
   | { kind: 'title' }
-  | { kind: 'study' }
-  | { kind: 'briefing' }
+  | { kind: 'study'; returnTo?: 'title' | 'briefing' }
+  | { kind: 'briefing'; resumeSnapshot?: SavedBattleSnapshot }
   | { kind: 'battle'; snapshot?: SavedBattleSnapshot }
   | { kind: 'draft'; clearedTitle: string; choiceIds?: RelicId[] }
   | { kind: 'summary'; victory: boolean; surrendered?: boolean };
+
+interface HistoryNavState {
+  appNav: true;
+  depth: number;
+  kind: Screen['kind'];
+}
 
 function createNewRun(mode: GameMode): RunState {
   return {
@@ -64,6 +70,175 @@ export function App() {
   const [muted, setMuted] = useState<boolean>(() => sound.isMuted());
 
   const autoSaveTimerRef = useRef<number | null>(null);
+
+  // Navigation stack mirrored with window.history so Browser Back & in-app Back stay 100% in sync
+  const navStackRef = useRef<Screen[]>([{ kind: 'title' }]);
+  const screenRef = useRef<Screen>(screen);
+  const runRef = useRef<RunState>(run);
+  const latestBattleSnapshotRef = useRef<SavedBattleSnapshot | undefined>(undefined);
+  const latestDraftRef = useRef<{ clearedTitle: string; choiceIds: RelicId[] } | undefined>(undefined);
+  const forceTitleOnNextPopRef = useRef(false);
+
+  screenRef.current = screen;
+  runRef.current = run;
+
+  const persistSaveRef = useRef<(payload: SavedRunData, immediate: boolean) => void>(() => {});
+
+  const pushScreen = (next: Screen) => {
+    const stack = [...navStackRef.current, next];
+    navStackRef.current = stack;
+    const state: HistoryNavState = { appNav: true, depth: stack.length - 1, kind: next.kind };
+    window.history.pushState(state, '', `#${next.kind}`);
+    setScreen(next);
+  };
+
+  const replaceScreen = (next: Screen) => {
+    const stack = navStackRef.current.length > 0 ? [...navStackRef.current] : [{ kind: 'title' } as Screen];
+    stack[stack.length - 1] = next;
+    navStackRef.current = stack;
+    const state: HistoryNavState = { appNav: true, depth: stack.length - 1, kind: next.kind };
+    window.history.replaceState(state, '', `#${next.kind}`);
+    setScreen(next);
+  };
+
+  const goBack = () => {
+    if (navStackRef.current.length > 1) {
+      window.history.back();
+    } else {
+      navStackRef.current = [{ kind: 'title' }];
+      window.history.replaceState({ appNav: true, depth: 0, kind: 'title' } satisfies HistoryNavState, '', '#title');
+      setScreen({ kind: 'title' });
+    }
+  };
+
+  const goHome = () => {
+    const depth = navStackRef.current.length - 1;
+    if (depth > 0) {
+      forceTitleOnNextPopRef.current = true;
+      window.history.go(-depth);
+    } else {
+      navStackRef.current = [{ kind: 'title' }];
+      window.history.replaceState({ appNav: true, depth: 0, kind: 'title' } satisfies HistoryNavState, '', '#title');
+      setScreen({ kind: 'title' });
+    }
+  };
+
+  // Initialize history root entry and listen to Browser Back / Forward (popstate)
+  useEffect(() => {
+    const initialState: HistoryNavState = { appNav: true, depth: 0, kind: 'title' };
+    window.history.replaceState(initialState, '', '#title');
+
+    const handlePopState = (e: PopStateEvent) => {
+      const current = screenRef.current;
+      const currentRun = runRef.current;
+      const state = e.state as Partial<HistoryNavState> | null;
+
+      // Explicit jump straight back to Title (e.g., Save & Quit or Home button)
+      if (forceTitleOnNextPopRef.current) {
+        forceTitleOnNextPopRef.current = false;
+        navStackRef.current = [{ kind: 'title' }];
+        setScreen({ kind: 'title' });
+        return;
+      }
+
+      const targetDepth = typeof state?.depth === 'number' ? state.depth : 0;
+      const stack = navStackRef.current;
+
+      // Prevent stale browser Forward jumps past our active stack
+      if (targetDepth >= stack.length) {
+        const curDepth = Math.max(0, stack.length - 1);
+        window.history.replaceState(
+          { appNav: true, depth: curDepth, kind: current.kind } satisfies HistoryNavState,
+          '',
+          `#${current.kind}`
+        );
+        return;
+      }
+
+      // Leaving a finished summary or post-battle relic draft via Back always lands safely on Title
+      if (current.kind === 'draft' || current.kind === 'summary') {
+        if (current.kind === 'draft' && latestDraftRef.current) {
+          persistSaveRef.current(
+            {
+              savedAt: new Date().toISOString(),
+              screenKind: 'draft',
+              run: currentRun,
+              draftClearedTitle: latestDraftRef.current.clearedTitle,
+              draftChoiceIds: latestDraftRef.current.choiceIds,
+            },
+            true
+          );
+        }
+        if (targetDepth > 0) {
+          forceTitleOnNextPopRef.current = true;
+          window.history.go(-targetDepth);
+          return;
+        }
+        navStackRef.current = [{ kind: 'title' }];
+        setScreen({ kind: 'title' });
+        return;
+      }
+
+      const nextStack = stack.slice(0, targetDepth + 1);
+      let target = nextStack[nextStack.length - 1] || ({ kind: 'title' } as Screen);
+
+      // Stepping back from Battle: immediately save live snapshot so zero progress is lost!
+      if (current.kind === 'battle' && latestBattleSnapshotRef.current) {
+        const snap = latestBattleSnapshotRef.current;
+        persistSaveRef.current(
+          {
+            savedAt: new Date().toISOString(),
+            screenKind: 'battle',
+            run: currentRun,
+            battleSnapshot: snap,
+          },
+          true
+        );
+        if (target.kind === 'briefing') {
+          target = { kind: 'briefing', resumeSnapshot: snap };
+          nextStack[nextStack.length - 1] = target;
+        }
+      }
+
+      // Stepping back from Briefing to an earlier/stale Briefing or from Stage 2+ always saves & returns cleanly to Title
+      if (current.kind === 'briefing' && (target.kind === 'title' || target.kind === 'briefing' || currentRun.stageIndex > 0)) {
+        if (current.resumeSnapshot) {
+          persistSaveRef.current(
+            {
+              savedAt: new Date().toISOString(),
+              screenKind: 'battle',
+              run: currentRun,
+              battleSnapshot: current.resumeSnapshot,
+            },
+            true
+          );
+        } else if (currentRun.stageIndex > 0) {
+          persistSaveRef.current(
+            {
+              savedAt: new Date().toISOString(),
+              screenKind: 'battle',
+              run: currentRun,
+            },
+            true
+          );
+        }
+        if (targetDepth > 0) {
+          forceTitleOnNextPopRef.current = true;
+          window.history.go(-targetDepth);
+          return;
+        }
+        navStackRef.current = [{ kind: 'title' }];
+        setScreen({ kind: 'title' });
+        return;
+      }
+
+      navStackRef.current = nextStack;
+      setScreen(target);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Hydrate server health & existing session on mount
   useEffect(() => {
@@ -124,7 +299,6 @@ export function App() {
   };
 
   const persistSave = (payload: SavedRunData, immediate: boolean) => {
-    // Always keep local copy immediately
     setSavedRuns((prev) => ({ ...prev, [payload.run.mode]: payload }));
     if (!user) {
       saveActiveRun(payload);
@@ -147,6 +321,7 @@ export function App() {
       autoSaveTimerRef.current = window.setTimeout(pushCloud, 550);
     }
   };
+  persistSaveRef.current = persistSave;
 
   const removeSave = (mode: GameMode) => {
     if (autoSaveTimerRef.current) {
@@ -168,12 +343,18 @@ export function App() {
   const handleStartRun = (mode: GameMode) => {
     if (!materiCompleted) {
       sound.playSfx('error');
-      setScreen({ kind: 'study' });
+      pushScreen({ kind: 'study', returnTo: 'title' });
       return;
     }
     removeSave(mode);
+    latestBattleSnapshotRef.current = undefined;
+    latestDraftRef.current = undefined;
     setRun(createNewRun(mode));
-    setScreen({ kind: 'briefing' });
+    if (screen.kind === 'title') {
+      pushScreen({ kind: 'briefing' });
+    } else {
+      replaceScreen({ kind: 'briefing' });
+    }
   };
 
   const handleResumeSaved = (mode: GameMode) => {
@@ -181,33 +362,23 @@ export function App() {
     if (!target) return;
     setRun(target.run);
     if (target.screenKind === 'draft') {
-      setScreen({
+      latestBattleSnapshotRef.current = undefined;
+      pushScreen({
         kind: 'draft',
         clearedTitle: target.draftClearedTitle || 'Babak Tuntas',
         choiceIds: target.draftChoiceIds,
       });
     } else if (target.battleSnapshot) {
-      setScreen({ kind: 'battle', snapshot: target.battleSnapshot });
+      latestBattleSnapshotRef.current = target.battleSnapshot;
+      pushScreen({ kind: 'battle', snapshot: target.battleSnapshot });
     } else {
-      setScreen({ kind: 'briefing' });
+      latestBattleSnapshotRef.current = undefined;
+      pushScreen({ kind: 'briefing' });
     }
-  };
-
-  const handleBackOrSaveQuitFromBriefing = () => {
-    if (run.stageIndex > 0) {
-      persistSave(
-        {
-          savedAt: new Date().toISOString(),
-          screenKind: 'battle',
-          run,
-        },
-        true
-      );
-    }
-    setScreen({ kind: 'title' });
   };
 
   const handleAutoSaveBattle = (snapshot: SavedBattleSnapshot) => {
+    latestBattleSnapshotRef.current = snapshot;
     persistSave(
       {
         savedAt: new Date().toISOString(),
@@ -220,6 +391,7 @@ export function App() {
   };
 
   const handleSaveAndQuitFromBattle = (snapshot: SavedBattleSnapshot) => {
+    latestBattleSnapshotRef.current = snapshot;
     persistSave(
       {
         savedAt: new Date().toISOString(),
@@ -229,10 +401,32 @@ export function App() {
       },
       true
     );
-    setScreen({ kind: 'title' });
+    goHome();
+  };
+
+  const handleBackToBriefingFromBattle = (snapshot: SavedBattleSnapshot) => {
+    latestBattleSnapshotRef.current = snapshot;
+    persistSave(
+      {
+        savedAt: new Date().toISOString(),
+        screenKind: 'battle',
+        run,
+        battleSnapshot: snapshot,
+      },
+      true
+    );
+    // If previous page in stack is already Briefing, pop cleanly with browser history;
+    // otherwise (e.g. resumed directly from Title), push Briefing with resumeSnapshot!
+    const prev = navStackRef.current[navStackRef.current.length - 2];
+    if (prev?.kind === 'briefing') {
+      goBack();
+    } else {
+      replaceScreen({ kind: 'briefing', resumeSnapshot: snapshot });
+    }
   };
 
   const handleAutoSaveDraft = (clearedTitle: string, choiceIds: RelicId[]) => {
+    latestDraftRef.current = { clearedTitle, choiceIds };
     persistSave(
       {
         savedAt: new Date().toISOString(),
@@ -247,7 +441,7 @@ export function App() {
 
   const handleSaveAndQuitFromDraft = (clearedTitle: string, choiceIds: RelicId[]) => {
     handleAutoSaveDraft(clearedTitle, choiceIds);
-    setScreen({ kind: 'title' });
+    goHome();
   };
 
   const handleCompleteMateri = () => {
@@ -293,6 +487,7 @@ export function App() {
     maxCombo: number;
   }) => {
     removeSave(run.mode);
+    latestBattleSnapshotRef.current = undefined;
     const clearedTitle = activeBoss.title;
     const nextRun: RunState = {
       ...run,
@@ -318,11 +513,11 @@ export function App() {
         earlyExits: nextRun.totalEarlyExits,
       });
       setRun({ ...nextRun, score: finalScore });
-      setScreen({ kind: 'summary', victory: true });
+      replaceScreen({ kind: 'summary', victory: true });
       return;
     }
 
-    setScreen({ kind: 'draft', clearedTitle });
+    replaceScreen({ kind: 'draft', clearedTitle });
   };
 
   const handleBattleLose = (
@@ -335,6 +530,8 @@ export function App() {
     surrendered = false
   ) => {
     removeSave(run.mode);
+    latestBattleSnapshotRef.current = undefined;
+    latestDraftRef.current = undefined;
     const finalRun: RunState = {
       ...run,
       playerHp: surrendered ? run.playerHp : 0,
@@ -354,11 +551,12 @@ export function App() {
       bossesDefeated: finalRun.bossesDefeated,
       earlyExits: finalRun.totalEarlyExits,
     });
-    setScreen({ kind: 'summary', victory: false, surrendered });
+    replaceScreen({ kind: 'summary', victory: false, surrendered });
   };
 
   const handleSurrenderFromDraft = () => {
     removeSave(run.mode);
+    latestDraftRef.current = undefined;
     submitFinishedRun({
       mode: run.mode,
       score: run.score,
@@ -369,10 +567,12 @@ export function App() {
       bossesDefeated: run.bossesDefeated,
       earlyExits: run.totalEarlyExits,
     });
-    setScreen({ kind: 'summary', victory: false, surrendered: true });
+    replaceScreen({ kind: 'summary', victory: false, surrendered: true });
   };
 
   const handlePickRelic = (relic: RelicDef) => {
+    latestDraftRef.current = undefined;
+    latestBattleSnapshotRef.current = undefined;
     let nextMaxHp = run.playerMaxHp;
     let nextHp = run.playerHp;
     if (relic.id === 'bubble_cloak') {
@@ -396,10 +596,12 @@ export function App() {
       },
       true
     );
-    setScreen({ kind: 'briefing' });
+    replaceScreen({ kind: 'briefing' });
   };
 
   const handleRestHeal = () => {
+    latestDraftRef.current = undefined;
+    latestBattleSnapshotRef.current = undefined;
     const nextRun: RunState = {
       ...run,
       stageIndex: run.stageIndex + 1,
@@ -414,7 +616,7 @@ export function App() {
       },
       true
     );
-    setScreen({ kind: 'briefing' });
+    replaceScreen({ kind: 'briefing' });
   };
 
   const handleToggleMute = () => {
@@ -455,7 +657,7 @@ export function App() {
           onToggleMute={handleToggleMute}
           onAuthSuccess={handleAuthSuccess}
           onLogout={handleLogout}
-          onOpenStudy={() => setScreen({ kind: 'study' })}
+          onOpenStudy={() => pushScreen({ kind: 'study', returnTo: 'title' })}
           onResumeSaved={handleResumeSaved}
           onStartRun={handleStartRun}
         />
@@ -464,13 +666,19 @@ export function App() {
       {screen.kind === 'study' && (
         <StudyView
           alreadyCompleted={materiCompleted}
+          backLabel={screen.returnTo === 'briefing' ? 'Kembali ke Briefing' : 'Kembali'}
           onComplete={handleCompleteMateri}
           onStartAdventure={() => {
+            if (screen.returnTo === 'briefing') {
+              goBack();
+              return;
+            }
             removeSave('campaign');
+            latestBattleSnapshotRef.current = undefined;
             setRun(createNewRun('campaign'));
-            setScreen({ kind: 'briefing' });
+            replaceScreen({ kind: 'briefing' });
           }}
-          onBackTitle={() => setScreen({ kind: 'title' })}
+          onBack={goBack}
         />
       )}
 
@@ -479,12 +687,38 @@ export function App() {
           boss={activeBoss}
           mode={run.mode}
           stageIndex={run.stageIndex}
-          playerHp={run.playerHp}
+          playerHp={screen.resumeSnapshot?.hp ?? run.playerHp}
           playerMaxHp={run.playerMaxHp}
           relicCount={run.relics.length}
-          onStartBattle={() => setScreen({ kind: 'battle' })}
-          onOpenFullStudy={run.stageIndex === 0 ? () => setScreen({ kind: 'study' }) : undefined}
-          onBackOrSaveQuit={handleBackOrSaveQuitFromBriefing}
+          hasActiveBattle={Boolean(screen.resumeSnapshot)}
+          onStartBattle={() => pushScreen({ kind: 'battle', snapshot: screen.resumeSnapshot })}
+          onOpenFullStudy={() => pushScreen({ kind: 'study', returnTo: 'briefing' })}
+          onBackOrSaveQuit={() => {
+            if (screen.resumeSnapshot) {
+              persistSave(
+                {
+                  savedAt: new Date().toISOString(),
+                  screenKind: 'battle',
+                  run,
+                  battleSnapshot: screen.resumeSnapshot,
+                },
+                true
+              );
+              goHome();
+            } else if (run.stageIndex > 0) {
+              persistSave(
+                {
+                  savedAt: new Date().toISOString(),
+                  screenKind: 'battle',
+                  run,
+                },
+                true
+              );
+              goHome();
+            } else {
+              goBack();
+            }
+          }}
         />
       )}
 
@@ -500,6 +734,7 @@ export function App() {
           onToggleMute={handleToggleMute}
           initialSnapshot={screen.snapshot}
           onAutoSave={handleAutoSaveBattle}
+          onBackToBriefing={handleBackToBriefingFromBattle}
           onBattleWin={handleBattleWin}
           onBattleLose={(summary) => handleBattleLose(summary, false)}
           onSaveAndQuit={handleSaveAndQuitFromBattle}
@@ -529,7 +764,7 @@ export function App() {
           victory={screen.victory}
           surrendered={screen.surrendered}
           onRetry={() => handleStartRun(run.mode)}
-          onBackTitle={() => setScreen({ kind: 'title' })}
+          onBackTitle={goHome}
         />
       )}
     </div>
