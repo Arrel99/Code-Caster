@@ -28,6 +28,7 @@ import { sound } from '../audio';
 import { RELICS } from '../data/gameData';
 import { loadHighScores, type PlayerStats, type SavedRunsMap } from '../storage';
 import type { GameMode } from '../types';
+import { EmberParticles } from './EmberParticles';
 
 interface TitleViewProps {
   user: AuthUser | null;
@@ -133,7 +134,7 @@ export function TitleView({
       <div style={{ width: '100%', maxWidth: 1080, display: 'flex', flexDirection: 'column', gap: 'clamp(10px, 1.4vh, 16px)' }}>
         {/* Account & Cloud Status Bar */}
         <div
-          className="px-panel"
+          className="px-panel ui-enter-1"
           style={{
             width: '100%',
             padding: '8px 14px',
@@ -208,15 +209,18 @@ export function TitleView({
 
         {/* Main Hero Card */}
         <section
-          className="px-panel-gold hero-banner"
+          className="px-panel-gold hero-banner ui-enter-2"
           style={{
             padding: 'clamp(14px, 2vh, 22px)',
             backgroundImage:
               "linear-gradient(180deg, rgba(22, 13, 10, 0.56) 0%, rgba(16, 10, 8, 0.90) 100%), url('./assets/animated/bg_arena.webp')",
           }}
         >
+          <EmberParticles />
           <div
             style={{
+              position: 'relative',
+              zIndex: 2,
               display: 'grid',
               gridTemplateColumns: 'minmax(0, 1.28fr) minmax(260px, 0.88fr)',
               gap: 20,
@@ -433,10 +437,8 @@ export function TitleView({
 
             {/* Visual Versus Showcase */}
             <div
+              className="px-panel-inset"
               style={{
-                background: 'rgba(20, 12, 9, 0.84)',
-                border: '2px solid #8b602d',
-                borderRadius: 6,
                 padding: 14,
                 display: 'flex',
                 flexDirection: 'column',
@@ -445,9 +447,9 @@ export function TitleView({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-around', width: '100%', padding: '8px 0' }}>
-                <img src="./assets/animated/mage_guide.webp" alt="Code-Caster" className="pixel" style={{ width: 112, height: 112 }} />
-                <span className="font-title" style={{ color: '#ffe28c', fontSize: '0.96rem' }}>VS</span>
-                <img src="./assets/animated/boss_dragon.webp" alt="Naga Kristal" className="pixel" style={{ width: 124, height: 124 }} />
+                <img src="./assets/animated/mage_guide.webp" alt="Code-Caster" className="pixel vs-float-left" style={{ width: 112, height: 112 }} />
+                <span className="font-title vs-pulse" style={{ color: '#ead094', fontSize: '0.96rem' }}>VS</span>
+                <img src="./assets/animated/boss_dragon.webp" alt="Naga Kristal" className="pixel vs-float-right" style={{ width: 124, height: 124 }} />
               </div>
 
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -460,11 +462,11 @@ export function TitleView({
         </section>
 
         {/* Bottom Strip: Mechanics + Global/Local Leaderboard */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
+        <div className="ui-enter-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
           <section className="px-panel" style={{ padding: 14 }}>
-            <div className="font-pixel" style={{ color: '#ffe28c', fontSize: '0.84rem', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 7 }}>
-              <Flame size={15} /> Mekanik Inti Duel
-            </div>
+              <div className="font-pixel" style={{ color: '#ead094', fontSize: '0.84rem', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 7 }}>
+                <Flame size={15} /> Mekanik Inti Duel
+              </div>
             <ul style={{ margin: 0, paddingLeft: 18, color: '#dfd0b4', fontSize: '0.78rem', display: 'flex', flexDirection: 'column', gap: 5 }}>
               <li>
                 <strong>Bubble Burst:</strong> tiap akhir 1 Pass, kartu ujung kanan terkunci, menembakkan Damage, &amp; menunda serangan Boss!
@@ -650,7 +652,7 @@ export function TitleView({
                 </label>
                 <input
                   className="px-input"
-                  style={{ background: '#140c09', border: '2px solid #7d5629', color: '#f5ebd2', padding: '8px 10px', width: '100%', fontFamily: 'inherit' }}
+                  style={{ background: '#140c09', border: '2px solid #593c21', color: '#f2e7ce', padding: '8px 10px', width: '100%', fontFamily: 'inherit' }}
                   type="text"
                   placeholder="contoh: penyihir_kode"
                   value={username}
@@ -667,7 +669,7 @@ export function TitleView({
                   </label>
                   <input
                     className="px-input"
-                    style={{ background: '#140c09', border: '2px solid #7d5629', color: '#f5ebd2', padding: '8px 10px', width: '100%', fontFamily: 'inherit' }}
+                    style={{ background: '#140c09', border: '2px solid #593c21', color: '#f2e7ce', padding: '8px 10px', width: '100%', fontFamily: 'inherit' }}
                     type="text"
                     placeholder="Opsional, misal: Varrel"
                     value={displayName}
@@ -682,7 +684,7 @@ export function TitleView({
                 </label>
                 <input
                   className="px-input"
-                  style={{ background: '#140c09', border: '2px solid #7d5629', color: '#f5ebd2', padding: '8px 10px', width: '100%', fontFamily: 'inherit' }}
+                  style={{ background: '#140c09', border: '2px solid #593c21', color: '#f2e7ce', padding: '8px 10px', width: '100%', fontFamily: 'inherit' }}
                   type="password"
                   placeholder="Minimal 4 karakter"
                   value={password}
@@ -718,20 +720,18 @@ export function TitleView({
               </button>
             </div>
 
-            <div style={{ background: 'rgba(20, 12, 9, 0.9)', border: '2px solid #6b4b26', borderRadius: 5, padding: 12, marginBottom: 14, fontSize: '0.81rem', color: '#f5ebd2' }}>
-              <div><strong style={{ color: '#3ae3ff' }}>Ascending (Kecil → Besar):</strong> Tukar jika kartu kiri <code>&gt;</code> kartu kanan.</div>
-              <div style={{ marginTop: 4 }}><strong style={{ color: '#ffe28c' }}>Descending (Besar → Kecil):</strong> Tukar jika kartu kiri <code>&lt;</code> kartu kanan.</div>
-              <div style={{ marginTop: 4 }}><strong style={{ color: '#6ef0be' }}>Early Exit:</strong> Hanya aktif jika sepanjang 1 Pass penuh tidak terjadi pertukaran (<code>swapped = SALAH</code>).</div>
+            <div className="px-panel-inset" style={{ padding: 12, marginBottom: 14, fontSize: '0.81rem', color: '#f2e7ce' }}>
+              <div><strong style={{ color: '#6ed4e6' }}>Ascending (Kecil → Besar):</strong> Tukar jika kartu kiri <code>&gt;</code> kartu kanan.</div>
+              <div style={{ marginTop: 4 }}><strong style={{ color: '#ead094' }}>Descending (Besar → Kecil):</strong> Tukar jika kartu kiri <code>&lt;</code> kartu kanan.</div>
+              <div style={{ marginTop: 4 }}><strong style={{ color: '#7be0b7' }}>Early Exit:</strong> Hanya aktif jika sepanjang 1 Pass penuh tidak terjadi pertukaran (<code>swapped = SALAH</code>).</div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
               {RELICS.map((r) => (
                 <div
                   key={r.id}
+                  className="px-panel-inset"
                   style={{
-                    background: 'rgba(32, 21, 16, 0.92)',
-                    border: '2px solid #7d5629',
-                    borderRadius: 5,
                     padding: 10,
                     display: 'flex',
                     gap: 10,

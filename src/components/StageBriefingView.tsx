@@ -225,7 +225,7 @@ export function StageBriefingView({
                 width: 'clamp(78px, 11vh, 102px)',
                 height: 'clamp(78px, 11vh, 102px)',
                 background: 'radial-gradient(circle, rgba(233, 83, 98, 0.22) 0%, rgba(16, 10, 8, 0.92) 72%)',
-                border: '2px solid #8b602d',
+                border: '2px solid #624324',
                 borderRadius: 8,
                 display: 'flex',
                 alignItems: 'center',

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { sound } from '../audio';
 import { generateBattleDeck, getRelic } from '../data/gameData';
+import { EmberParticles } from './EmberParticles';
 import type {
   BossConfig,
   CardUnit,
@@ -486,7 +487,7 @@ export function BattleView({
       nextCards[j + 1] = tmp;
       setCards(nextCards);
       setSwapFlashIdx([j, j + 1]);
-      window.setTimeout(() => setSwapFlashIdx(null), 320);
+      window.setTimeout(() => setSwapFlashIdx(null), 410);
 
       const nextCombo = combo + 1;
       const nextMax = Math.max(maxCombo, nextCombo);
@@ -568,7 +569,7 @@ export function BattleView({
       setTempStep(0);
       setRitualsThisWave((r) => r + 1);
       setSwapFlashIdx([j, j + 1]);
-      window.setTimeout(() => setSwapFlashIdx(null), 360);
+      window.setTimeout(() => setSwapFlashIdx(null), 410);
 
       const nextCombo = combo + 1;
       const nextMax = Math.max(maxCombo, nextCombo);
@@ -791,7 +792,7 @@ export function BattleView({
   return (
     <main className="battle-viewport">
       {/* Top Combatants Strip: Mage vs Boss */}
-      <section className="battle-hud">
+      <section className="battle-hud ui-enter-1">
         {/* Player Panel */}
         <div className={`px-panel combatant-card ${playerHitAnim ? 'shake-hit' : ''}`}>
           <div className="pop-layer">
@@ -969,14 +970,15 @@ export function BattleView({
 
       {/* Main Arena Tabletop */}
       <section
-        className="px-panel-gold arena-board"
+        className="px-panel-gold arena-board ui-enter-2"
         style={{
           backgroundImage:
             "radial-gradient(circle at 50% 46%, rgba(16, 22, 42, 0.34), rgba(8, 10, 20, 0.80)), url('./assets/animated/bg_arena.webp')",
         }}
       >
+        <EmberParticles />
         {/* Active Direction Rule Strip */}
-        <div style={{ flexShrink: 0, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+        <div style={{ position: 'relative', zIndex: 2, flexShrink: 0, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
           <span
             className={`px-badge ${direction === 'asc' ? 'px-badge-cyan' : 'px-badge-gold'}`}
             style={{ fontSize: 'clamp(0.66rem, 1.1vh, 0.77rem)', padding: '3px 9px' }}
@@ -1008,13 +1010,14 @@ export function BattleView({
         {/* Cards Row (fluid auto-fit to card count & viewport height) */}
         <div
           className="cards-stage"
-          style={{ '--card-count': cards.length } as CSSProperties}
+          style={{ position: 'relative', zIndex: 2, '--card-count': cards.length } as CSSProperties}
         >
           {cards.map((card, idx) => {
             const isLeft = (phase === 'decide' || phase === 'temp_ritual') && idx === j;
             const isRight = (phase === 'decide' || phase === 'temp_ritual') && idx === j + 1;
             const isLocked = idx >= lockedFrom;
-            const isSwapFlash = swapFlashIdx && (swapFlashIdx[0] === idx || swapFlashIdx[1] === idx);
+            const isSwapFromRight = swapFlashIdx !== null && swapFlashIdx[0] === idx;
+            const isSwapFromLeft = swapFlashIdx !== null && swapFlashIdx[1] === idx;
 
             let displayCard = card;
             let ghosted = false;
@@ -1025,7 +1028,11 @@ export function BattleView({
             }
 
             return (
-              <div key={card.id} className={`card-slot ${isLeft || isRight ? 'slot-active' : ''}`}>
+              <div
+                key={card.id}
+                className={`card-slot card-deal ${isLeft || isRight ? 'slot-active' : ''}`}
+                style={{ animationDelay: `${idx * 45}ms` }}
+              >
                 {isLeft ? (
                   <span className="px-badge px-badge-gold card-slot-tag" style={{ fontSize: '0.64rem', padding: '1px 6px' }}>
                     KIRI [{idx}]
@@ -1039,7 +1046,7 @@ export function BattleView({
                 )}
 
                 <div
-                  className={`tcg-card ${isLeft ? 'active-left' : ''} ${isRight ? 'active-right' : ''} ${isLocked ? 'locked' : ''} ${ghosted ? 'ghosted' : ''} ${isSwapFlash ? 'swap-flash' : ''}`}
+                  className={`tcg-card ${isLeft ? 'active-left' : ''} ${isRight ? 'active-right' : ''} ${isLocked ? 'locked' : ''} ${ghosted ? 'ghosted' : ''} ${isSwapFromRight ? 'swap-from-right' : ''} ${isSwapFromLeft ? 'swap-from-left' : ''}`}
                 >
                   {isLocked && (
                     <img src="./assets/animated/card_spell_seal.webp" alt="Terkunci" className="seal-stamp pixel" />

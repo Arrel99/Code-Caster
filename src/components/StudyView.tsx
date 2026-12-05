@@ -231,7 +231,8 @@ export function StudyView({
 
         {/* Parchment Lesson Body */}
         <div
-          className="scroll-card"
+          key={lesson.id}
+          className="scroll-card scroll-page-flip"
           style={{
             padding: 'clamp(10px, 1.4vh, 15px)',
             display: 'flex',

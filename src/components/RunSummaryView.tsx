@@ -14,12 +14,12 @@ interface RunSummaryViewProps {
 export function RunSummaryView({ run, victory, surrendered, onRetry, onBackTitle }: RunSummaryViewProps) {
   return (
     <main className="screen-fit">
-      <section className="px-panel-gold" style={{ width: '100%', maxWidth: 740, padding: 'clamp(16px, 2.4vh, 26px)', textAlign: 'center' }}>
+      <section className="px-panel-gold ui-enter-1" style={{ width: '100%', maxWidth: 740, padding: 'clamp(16px, 2.4vh, 26px)', textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
           <img
             src={victory ? './assets/animated/mage_guide.webp' : './assets/animated/boss_dragon.webp'}
             alt={victory ? 'Menang' : 'Kalah'}
-            className="pixel"
+            className="pixel vs-float-left"
             style={{ width: 124, height: 124 }}
           />
         </div>

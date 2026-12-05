@@ -151,5 +151,23 @@
     "durationMs": 140,
     "spritesheet": "assets/spritesheets/icon_scroll_sheet.png",
     "animated": "assets/animated/icon_scroll.webp"
+  },
+  {
+    "name": "ui_frame_oak",
+    "frames": 6,
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "durationMs": 280,
+    "spritesheet": "assets/spritesheets/ui_frame_oak_sheet.png",
+    "animated": "assets/animated/ui_frame_oak.webp"
+  },
+  {
+    "name": "ui_frame_royal",
+    "frames": 6,
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "durationMs": 220,
+    "spritesheet": "assets/spritesheets/ui_frame_royal_sheet.png",
+    "animated": "assets/animated/ui_frame_royal.webp"
   }
 ]
