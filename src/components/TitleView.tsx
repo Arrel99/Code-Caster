@@ -1,8 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
-  Cloud,
-  CloudOff,
   Flame,
   Globe,
   Infinity as InfinityIcon,
@@ -156,22 +154,13 @@ export function TitleView({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {serverOnline ? (
-              <span className="px-badge px-badge-emerald">
-                <Cloud size={13} /> Server Online
-              </span>
-            ) : (
-              <span className="px-badge">
-                <CloudOff size={13} /> Mode Offline (Lokal)
-              </span>
-            )}
             {user ? (
               <span className="px-badge px-badge-gold">
-                Akun: {user.displayName} (@{user.username}) • Cloud Save Aktif
+                Akun: {user.displayName} (@{user.username})
               </span>
             ) : (
               <span style={{ fontSize: '0.78rem', color: '#c9b99a' }}>
-                Bermain sebagai <strong>Tamu</strong> — masuk akun untuk Cloud Save &amp; Leaderboard Global.
+                Bermain sebagai <strong>Tamu</strong> — masuk akun untuk menyimpan progres &amp; Leaderboard Global.
               </span>
             )}
           </div>
@@ -239,13 +228,11 @@ export function TitleView({
             className="title-hero-grid"
           >
             <div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-                <span className="px-badge px-badge-gold">ROGUELIKE CARD BATTLER</span>
-                <span className="px-badge px-badge-cyan">BUBBLE SORT ENGINE</span>
-                {stats.campaignCleared && (
+              {stats.campaignCleared && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
                   <span className="px-badge px-badge-emerald">JUARA MENARA</span>
-                )}
-              </div>
+                </div>
+              )}
 
               <h1
                 className="font-title"
