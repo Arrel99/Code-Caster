@@ -1,0 +1,155 @@
+[
+  {
+    "name": "mage_guide",
+    "frames": 8,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "durationMs": 175,
+    "spritesheet": "assets/spritesheets/mage_guide_sheet.png",
+    "animated": "assets/animated/mage_guide.webp"
+  },
+  {
+    "name": "slime_anomaly",
+    "frames": 8,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "durationMs": 115,
+    "spritesheet": "assets/spritesheets/slime_anomaly_sheet.png",
+    "animated": "assets/animated/slime_anomaly.webp"
+  },
+  {
+    "name": "wisp_anomaly",
+    "frames": 8,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "durationMs": 130,
+    "spritesheet": "assets/spritesheets/wisp_anomaly_sheet.png",
+    "animated": "assets/animated/wisp_anomaly.webp"
+  },
+  {
+    "name": "golem_boss",
+    "frames": 8,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "durationMs": 170,
+    "spritesheet": "assets/spritesheets/golem_boss_sheet.png",
+    "animated": "assets/animated/golem_boss.webp"
+  },
+  {
+    "name": "temp_chalice",
+    "frames": 8,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "durationMs": 130,
+    "spritesheet": "assets/spritesheets/temp_chalice_sheet.png",
+    "animated": "assets/animated/temp_chalice.webp"
+  },
+  {
+    "name": "card_spell_swap",
+    "frames": 16,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "durationMs": 75,
+    "spritesheet": "assets/spritesheets/card_spell_swap_sheet.png",
+    "animated": "assets/animated/card_spell_swap.webp"
+  },
+  {
+    "name": "card_spell_seal",
+    "frames": 8,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "durationMs": 140,
+    "spritesheet": "assets/spritesheets/card_spell_seal_sheet.png",
+    "animated": "assets/animated/card_spell_seal.webp"
+  },
+  {
+    "name": "card_back",
+    "frames": 8,
+    "frameWidth": 210,
+    "frameHeight": 315,
+    "durationMs": 165,
+    "spritesheet": "assets/spritesheets/card_back_sheet.png",
+    "animated": "assets/animated/card_back.webp"
+  },
+  {
+    "name": "bg_arena",
+    "frames": 6,
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "durationMs": 180,
+    "spritesheet": "assets/spritesheets/bg_arena_sheet.png",
+    "animated": "assets/animated/bg_arena.webp"
+  },
+  {
+    "name": "bg_library",
+    "frames": 6,
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "durationMs": 210,
+    "spritesheet": "assets/spritesheets/bg_library_sheet.png",
+    "animated": "assets/animated/bg_library.webp"
+  },
+  {
+    "name": "card_front_frame",
+    "frames": 6,
+    "frameWidth": 210,
+    "frameHeight": 315,
+    "durationMs": 190,
+    "spritesheet": "assets/spritesheets/card_front_frame_sheet.png",
+    "animated": "assets/animated/card_front_frame.webp"
+  },
+  {
+    "name": "boss_dragon",
+    "frames": 8,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "durationMs": 145,
+    "spritesheet": "assets/spritesheets/boss_dragon_sheet.png",
+    "animated": "assets/animated/boss_dragon.webp"
+  },
+  {
+    "name": "skill_shield",
+    "frames": 8,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "durationMs": 135,
+    "spritesheet": "assets/spritesheets/skill_shield_sheet.png",
+    "animated": "assets/animated/skill_shield.webp"
+  },
+  {
+    "name": "skill_oracle",
+    "frames": 8,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "durationMs": 155,
+    "spritesheet": "assets/spritesheets/skill_oracle_sheet.png",
+    "animated": "assets/animated/skill_oracle.webp"
+  },
+  {
+    "name": "skill_blast",
+    "frames": 8,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "durationMs": 110,
+    "spritesheet": "assets/spritesheets/skill_blast_sheet.png",
+    "animated": "assets/animated/skill_blast.webp"
+  },
+  {
+    "name": "campfire_rest",
+    "frames": 8,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "durationMs": 115,
+    "spritesheet": "assets/spritesheets/campfire_rest_sheet.png",
+    "animated": "assets/animated/campfire_rest.webp"
+  },
+  {
+    "name": "icon_scroll",
+    "frames": 8,
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "durationMs": 140,
+    "spritesheet": "assets/spritesheets/icon_scroll_sheet.png",
+    "animated": "assets/animated/icon_scroll.webp"
+  }
+]

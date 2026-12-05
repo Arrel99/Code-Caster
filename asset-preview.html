@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preview Aset — Code-Caster: Bubble Duel</title>
+  <style>
+    :root {
+      --bg: #0f1426;
+      --panel: #19203b;
+      --border: #c99a42;
+      --text: #f3ecd8;
+      --muted: #9aa7c7;
+      --accent: #38e1ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1, h2 {
+      margin: 0;
+      color: #f6d379;
+      letter-spacing: 0.5px;
+    }
+    h1 { font-size: 1.4rem; }
+    h2 { font-size: 1.05rem; margin: 28px 0 12px; border-bottom: 2px solid #2b355e; padding-bottom: 6px; }
+    p.sub { color: var(--muted); margin: 4px 0 0; font-size: 0.88rem; }
+    .mode-switch {
+      display: inline-flex;
+      gap: 6px;
+      background: #141a31;
+      padding: 4px;
+      border: 2px solid #2d3866;
+      border-radius: 6px;
+    }
+    .mode-switch button {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 7px 14px;
+      font: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .mode-switch button.active {
+      background: #2b3a70;
+      color: #f6d379;
+      font-weight: 700;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 2px solid #2d3866;
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card.wide { grid-column: span 2; }
+    @media (max-width: 680px) { .card.wide { grid-column: span 1; } }
+    .img-wrap {
+      background: repeating-conic-gradient(#12182d 0% 25%, #18203c 0% 50%) 50% / 16px 16px;
+      border: 1px solid #2a345c;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 190px;
+      padding: 8px;
+      overflow: auto;
+    }
+    .img-wrap img {
+      max-width: 100%;
+      max-height: 220px;
+      image-rendering: pixelated;
+      object-fit: contain;
+    }
+    .img-wrap.sheet-mode {
+      justify-content: flex-start;
+    }
+    .img-wrap.sheet-mode img {
+      max-width: none;
+      max-height: 130px;
+    }
+    .name { font-weight: 700; color: var(--accent); font-size: 0.9rem; }
+    .desc { color: var(--muted); font-size: 0.8rem; }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      color: #f6d379;
+      background: #232d54;
+      padding: 2px 7px;
+      border-radius: 4px;
+      width: fit-content;
+    }
+    .audio-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 12px;
+    }
+    .audio-item {
+      background: var(--panel);
+      border: 2px solid #2d3866;
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    audio { width: 100%; height: 34px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>Code-Caster: Bubble Duel — Preview Aset Pixel Art &amp; Audio</h1>
+      <p class="sub">Gunakan tombol mode di kanan untuk membandingkan versi animasi (WebP), statis (PNG), dan spritesheet.</p>
+    </div>
+    <div class="mode-switch" role="group" aria-label="Mode tampilan">
+      <button type="button" class="active" data-mode="animated">Animasi (.webp)</button>
+      <button type="button" data-mode="static">Statis (.png)</button>
+      <button type="button" data-mode="sheet">Spritesheet</button>
+    </div>
+  </div>
+
+  <h2>1. Karakter &amp; Monster</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/mage_guide.webp" data-static="assets/characters/mage_guide.png" data-sheet="assets/spritesheets/mage_guide_sheet.png" src="assets/animated/mage_guide.webp" alt="Mentor Code-Caster" /></div>
+      <div class="name">mage_guide</div>
+      <span class="badge">8 frame • napas, kedip, kilau tongkat</span>
+      <div class="desc">Karakter mentor penyihir di dialog &amp; tutorial.</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/slime_anomaly.webp" data-static="assets/characters/slime_anomaly.png" data-sheet="assets/spritesheets/slime_anomaly_sheet.png" src="assets/animated/slime_anomaly.webp" alt="Bubble Slime" /></div>
+      <div class="name">slime_anomaly</div>
+      <span class="badge">8 frame • memantul &amp; gelembung naik</span>
+      <div class="desc">Monster kartu nilai rendah (Bubble Slime).</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/wisp_anomaly.webp" data-static="assets/characters/wisp_anomaly.png" data-sheet="assets/spritesheets/wisp_anomaly_sheet.png" src="assets/animated/wisp_anomaly.webp" alt="Arcane Wisp" /></div>
+      <div class="name">wisp_anomaly</div>
+      <span class="badge">8 frame • melayang, inti api, bintang</span>
+      <div class="desc">Monster kartu nilai menengah (Arcane Wisp).</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/golem_boss.webp" data-static="assets/characters/golem_boss.png" data-sheet="assets/spritesheets/golem_boss_sheet.png" src="assets/animated/golem_boss.webp" alt="Rune Golem" /></div>
+      <div class="name">golem_boss</div>
+      <span class="badge">8 frame • napas berat, kristal &amp; rune</span>
+      <div class="desc">Monster kartu nilai tinggi / boss (Rune Golem).</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/boss_dragon.webp" data-static="assets/characters/boss_dragon.png" data-sheet="assets/spritesheets/boss_dragon_sheet.png" src="assets/animated/boss_dragon.webp" alt="Naga Kristal" /></div>
+      <div class="name">boss_dragon</div>
+      <span class="badge">8 frame • sayap kristal &amp; napas naga</span>
+      <div class="desc">Final Boss Naga Kristal Anomali.</div>
+    </div>
+  </div>
+
+  <h2>2. Arena, Kartu &amp; Properti</h2>
+  <div class="grid">
+    <div class="card wide">
+      <div class="img-wrap"><img data-animated="assets/animated/bg_arena.webp" data-static="assets/illustrations/bg_arena.png" data-sheet="assets/spritesheets/bg_arena_sheet.png" src="assets/animated/bg_arena.webp" alt="Arena Meja Duel" /></div>
+      <div class="name">bg_arena</div>
+      <span class="badge">6 frame • nyala lilin/obor &amp; rune meja</span>
+      <div class="desc">Latar meja duel sihir untuk papan kartu utama.</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/card_back.webp" data-static="assets/illustrations/card_back.png" data-sheet="assets/spritesheets/card_back_sheet.png" src="assets/animated/card_back.webp" alt="Belakang Kartu" /></div>
+      <div class="name">card_back</div>
+      <span class="badge">8 frame • kilau gelembung &amp; bintang</span>
+      <div class="desc">Desain punggung kartu mantra.</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/temp_chalice.webp" data-static="assets/illustrations/temp_chalice.png" data-sheet="assets/spritesheets/temp_chalice_sheet.png" src="assets/animated/temp_chalice.webp" alt="Cawan TEMP" /></div>
+      <div class="name">temp_chalice</div>
+      <span class="badge">8 frame • cairan mendidih &amp; gelembung</span>
+      <div class="desc">Wadah variabel sementara (temp) untuk simulasi swap Modul 2.</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/card_spell_swap.webp" data-static="assets/illustrations/card_spell_swap.png" data-sheet="assets/spritesheets/card_spell_swap_sheet.png" src="assets/animated/card_spell_swap.webp" alt="Mantra Swap" /></div>
+      <div class="name">card_spell_swap</div>
+      <span class="badge">16 frame • orb emas &amp; biru bertukar tempat</span>
+      <div class="desc">Artwork kartu mantra Tukar (Swap).</div>
+    </div>
+    <div class="card wide">
+      <div class="img-wrap"><img data-animated="assets/animated/bg_library.webp" data-static="assets/illustrations/bg_library.png" data-sheet="assets/spritesheets/bg_library_sheet.png" src="assets/animated/bg_library.webp" alt="Perpustakaan Akademi Sihir" /></div>
+      <div class="name">bg_library</div>
+      <span class="badge">6 frame • lampu gantung &amp; bintang jendela</span>
+      <div class="desc">Latar utama perpustakaan akademi sihir untuk layar judul &amp; materi.</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/card_front_frame.webp" data-static="assets/illustrations/card_front_frame.png" data-sheet="assets/spritesheets/card_front_frame_sheet.png" src="assets/animated/card_front_frame.webp" alt="Bingkai Depan Kartu" /></div>
+      <div class="name">card_front_frame</div>
+      <span class="badge">6 frame • kilau permata zamrud</span>
+      <div class="desc">Bingkai depan kartu TCG fantasi dengan pita perkamen nilai.</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/skill_shield.webp" data-static="assets/illustrations/skill_shield.png" data-sheet="assets/spritesheets/skill_shield_sheet.png" src="assets/animated/skill_shield.webp" alt="Skill Perisai" /></div>
+      <div class="name">skill_shield</div>
+      <span class="badge">8 frame • kilau perisai kristal</span>
+      <div class="desc">Ikon mantra Mana Perisai Gelembung.</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/skill_oracle.webp" data-static="assets/illustrations/skill_oracle.png" data-sheet="assets/spritesheets/skill_oracle_sheet.png" src="assets/animated/skill_oracle.webp" alt="Skill Lensa Oracle" /></div>
+      <div class="name">skill_oracle</div>
+      <span class="badge">8 frame • mata oracle berkedip</span>
+      <div class="desc">Ikon mantra Mana Lensa Oracle.</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/skill_blast.webp" data-static="assets/illustrations/skill_blast.png" data-sheet="assets/spritesheets/skill_blast_sheet.png" src="assets/animated/skill_blast.webp" alt="Skill Ledakan" /></div>
+      <div class="name">skill_blast</div>
+      <span class="badge">8 frame • ledakan api-listrik</span>
+      <div class="desc">Ikon mantra Mana Ledakan Cawan.</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/campfire_rest.webp" data-static="assets/illustrations/campfire_rest.png" data-sheet="assets/spritesheets/campfire_rest_sheet.png" src="assets/animated/campfire_rest.webp" alt="Api Unggun" /></div>
+      <div class="name">campfire_rest</div>
+      <span class="badge">8 frame • nyala api &amp; percikan sihir</span>
+      <div class="desc">Api unggun istirahat pemulihan HP.</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/illustrations/panel_grimoire.png" data-static="assets/illustrations/panel_grimoire.png" data-sheet="assets/illustrations/panel_grimoire.png" src="assets/illustrations/panel_grimoire.png" alt="Panel Grimoire" /></div>
+      <div class="name">panel_grimoire</div>
+      <span class="badge">Tekstur panel kayu &amp; kuningan</span>
+      <div class="desc">Latar gulungan materi grimoire fantasi.</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/icon_scroll.webp" data-static="assets/illustrations/icon_scroll.png" data-sheet="assets/spritesheets/icon_scroll_sheet.png" src="assets/animated/icon_scroll.webp" alt="Ikon Gulungan Mantra" /></div>
+      <div class="name">icon_scroll</div>
+      <span class="badge">8 frame • gulungan perkamen &amp; kilau sihir</span>
+      <div class="desc">Ikon gulungan materi Bubble Sort dengan pita merah &amp; segel lilin emas.</div>
+    </div>
+    <div class="card wide">
+      <div class="img-wrap" style="flex-direction:column; gap:0; padding:12px;">
+        <img data-animated="assets/illustrations/scroll_roller_top.png" data-static="assets/illustrations/scroll_roller_top.png" data-sheet="assets/illustrations/scroll_roller_top.png" src="assets/illustrations/scroll_roller_top.png" alt="Scroll Top" style="max-height:none; width:92%;" />
+        <img data-animated="assets/illustrations/scroll_parchment_body.png" data-static="assets/illustrations/scroll_parchment_body.png" data-sheet="assets/illustrations/scroll_parchment_body.png" src="assets/illustrations/scroll_parchment_body.png" alt="Scroll Body" style="max-height:110px; width:92%; object-fit:fill;" />
+        <img data-animated="assets/illustrations/scroll_roller_bottom.png" data-static="assets/illustrations/scroll_roller_bottom.png" data-sheet="assets/illustrations/scroll_roller_bottom.png" src="assets/illustrations/scroll_roller_bottom.png" alt="Scroll Bottom" style="max-height:none; width:92%;" />
+      </div>
+      <div class="name">scroll_parchment (3 bagian modular)</div>
+      <span class="badge">Roller kayu &amp; emas + perkamen bertekstur + segel lilin merah</span>
+      <div class="desc">Bingkai kertas gulungan fantasi untuk layar 3 Gulungan Materi &amp; Briefing Babak.</div>
+    </div>
+    <div class="card">
+      <div class="img-wrap"><img data-animated="assets/animated/card_spell_seal.webp" data-static="assets/illustrations/card_spell_seal.png" data-sheet="assets/spritesheets/card_spell_seal_sheet.png" src="assets/animated/card_spell_seal.webp" alt="Mantra Seal / Early Exit" /></div>
+      <div class="name">card_spell_seal</div>
+      <span class="badge">8 frame • segel emas &amp; rune hijau</span>
+      <div class="desc">Artwork segel terkunci &amp; mantra Early Exit (swapped = False).</div>
+    </div>
+  </div>
+
+  <h2>3. Musik Latar &amp; Efek Suara Retro (assets/audio/)</h2>
+  <div class="audio-grid">
+    <div class="audio-item"><div class="name">bgm_academy.mp3</div><div class="desc">BGM menu utama, materi, &amp; kuis (loop 108 BPM)</div><audio controls loop src="assets/audio/bgm_academy.mp3"></audio></div>
+    <div class="audio-item"><div class="name">bgm_duel.mp3</div><div class="desc">BGM arena duel kartu (loop 126 BPM)</div><audio controls loop src="assets/audio/bgm_duel.mp3"></audio></div>
+    <div class="audio-item"><div class="name">sfx_click.mp3</div><div class="desc">Klik tombol UI</div><audio controls src="assets/audio/sfx_click.mp3"></audio></div>
+    <div class="audio-item"><div class="name">sfx_card_flip.mp3</div><div class="desc">Balik / tarik kartu</div><audio controls src="assets/audio/sfx_card_flip.mp3"></audio></div>
+    <div class="audio-item"><div class="name">sfx_compare.mp3</div><div class="desc">Scan perbandingan dua kartu</div><audio controls src="assets/audio/sfx_compare.mp3"></audio></div>
+    <div class="audio-item"><div class="name">sfx_swap.mp3</div><div class="desc">Pertukaran posisi kartu</div><audio controls src="assets/audio/sfx_swap.mp3"></audio></div>
+    <div class="audio-item"><div class="name">sfx_temp_store.mp3</div><div class="desc">Simpan nilai ke cawan TEMP</div><audio controls src="assets/audio/sfx_temp_store.mp3"></audio></div>
+    <div class="audio-item"><div class="name">sfx_pass_lock.mp3</div><div class="desc">Kartu ujung kanan terkunci di akhir pass</div><audio controls src="assets/audio/sfx_pass_lock.mp3"></audio></div>
+    <div class="audio-item"><div class="name">sfx_early_exit.mp3</div><div class="desc">Bonus Early Exit (swapped = False)</div><audio controls src="assets/audio/sfx_early_exit.mp3"></audio></div>
+    <div class="audio-item"><div class="name">sfx_error.mp3</div><div class="desc">Salah pilih aksi / peringatan data tertimpa</div><audio controls src="assets/audio/sfx_error.mp3"></audio></div>
+    <div class="audio-item"><div class="name">sfx_victory.mp3</div><div class="desc">Fanfare selesai chapter / lulus evaluasi</div><audio controls src="assets/audio/sfx_victory.mp3"></audio></div>
+  </div>
+
+  <script>
+    const buttons = document.querySelectorAll('.mode-switch button');
+    const imgs = document.querySelectorAll('.img-wrap img');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        buttons.forEach(b => b.classList.toggle('active', b === btn));
+        imgs.forEach(img => {
+          img.src = img.dataset[mode];
+          img.parentElement.classList.toggle('sheet-mode', mode === 'sheet');
+        });
+      });
+    });
+  </script>
+</body>
+</html>
