@@ -9,6 +9,7 @@ import {
   LogOut,
   Play,
   RefreshCw,
+  Sparkles,
   Swords,
   Trophy,
   UserPlus,
@@ -41,6 +42,7 @@ interface TitleViewProps {
   onAuthSuccess: (user: AuthUser, savedRuns: SavedRunsMap) => void;
   onLogout: () => void;
   onOpenStudy: () => void;
+  onOpenTutorial: () => void;
   onResumeSaved: (mode: GameMode) => void;
   onStartRun: (mode: GameMode) => void;
 }
@@ -57,6 +59,7 @@ export function TitleView({
   onAuthSuccess,
   onLogout,
   onOpenStudy,
+  onOpenTutorial,
   onResumeSaved,
   onStartRun,
 }: TitleViewProps) {
@@ -228,7 +231,7 @@ export function TitleView({
             className="title-hero-grid"
           >
             <div>
-              {stats.campaignCleared && (
+              {user && stats.campaignCleared && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
                   <span className="px-badge px-badge-emerald">JUARA MENARA</span>
                 </div>
@@ -418,6 +421,18 @@ export function TitleView({
                   className="px-btn px-btn-ghost px-btn-sm"
                   onClick={() => {
                     sound.unlock();
+                    sound.playSfx('card_flip');
+                    onOpenTutorial();
+                  }}
+                >
+                  <Sparkles size={14} /> Tutorial
+                </button>
+
+                <button
+                  type="button"
+                  className="px-btn px-btn-ghost px-btn-sm"
+                  onClick={() => {
+                    sound.unlock();
                     sound.playSfx('click');
                     setShowGuide(true);
                   }}
@@ -449,11 +464,18 @@ export function TitleView({
                 <img src="./assets/animated/boss_dragon.webp" alt="Naga Kristal" className="pixel vs-float-right" style={{ width: 124, height: 124 }} />
               </div>
 
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
-                <span className="px-badge px-badge-gold">Rekor: {stats.bestScore.toLocaleString('id-ID')}</span>
-                <span className="px-badge px-badge-cyan">Endless Wave: {stats.bestEndlessWave}</span>
-                <span className="px-badge px-badge-emerald">Boss Kalah: {stats.totalBossesDefeated}</span>
-              </div>
+              {user ? (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <span className="px-badge px-badge-gold">Rekor: {user.stats.bestScore.toLocaleString('id-ID')}</span>
+                  <span className="px-badge px-badge-cyan">Endless Wave: {user.stats.bestEndlessWave}</span>
+                  <span className="px-badge px-badge-emerald">Boss Kalah: {user.stats.totalBossesDefeated}</span>
+                </div>
+              ) : (
+                <div style={{ fontSize: '0.73rem', color: '#c2b092', textAlign: 'center', lineHeight: 1.4 }}>
+                  Masuk akun untuk menyimpan <strong>Rekor</strong>, <strong>Endless Wave</strong> &amp; masuk{' '}
+                  <strong>Leaderboard Global</strong>.
+                </div>
+              )}
             </div>
           </div>
         </section>

@@ -18,6 +18,7 @@ import { RunSummaryView } from './components/RunSummaryView';
 import { StageBriefingView } from './components/StageBriefingView';
 import { StudyView } from './components/StudyView';
 import { TitleView } from './components/TitleView';
+import { TutorialView } from './components/TutorialView';
 import { CAMPAIGN_STAGES, getEndlessStage } from './data/gameData';
 import {
   clearSavedRun,
@@ -34,6 +35,7 @@ import type { GameMode, RelicDef, RelicId, RunState, SavedBattleSnapshot, SavedR
 type Screen =
   | { kind: 'title' }
   | { kind: 'study'; returnTo?: 'title' | 'briefing' }
+  | { kind: 'tutorial' }
   | { kind: 'briefing'; resumeSnapshot?: SavedBattleSnapshot }
   | { kind: 'battle'; snapshot?: SavedBattleSnapshot }
   | { kind: 'draft'; clearedTitle: string; choiceIds?: RelicId[] }
@@ -201,8 +203,14 @@ export function App() {
         }
       }
 
-      // Stepping back from Briefing to an earlier/stale Briefing or from Stage 2+ always saves & returns cleanly to Title
-      if (current.kind === 'briefing' && (target.kind === 'title' || target.kind === 'briefing' || currentRun.stageIndex > 0)) {
+      // Stepping back from Briefing to an earlier/stale screen or from Stage 2+ always saves & returns cleanly to Title
+      if (
+        current.kind === 'briefing' &&
+        (target.kind === 'title' ||
+          target.kind === 'briefing' ||
+          target.kind === 'study' ||
+          currentRun.stageIndex > 0)
+      ) {
         if (current.resumeSnapshot) {
           persistSaveRef.current(
             {
@@ -473,8 +481,6 @@ export function App() {
     bossesDefeated: number;
     earlyExits: number;
   }) => {
-    recordRunFinish(params);
-    setLocalStats(loadStats());
     if (user) {
       void apiRecordRun(params).then((res) => {
         if (res.ok) {
@@ -483,6 +489,9 @@ export function App() {
           setLeaderboardVersion((v) => v + 1);
         }
       });
+    } else {
+      recordRunFinish(params);
+      setLocalStats(loadStats());
     }
   };
 
@@ -641,7 +650,7 @@ export function App() {
           "linear-gradient(180deg, rgba(14, 9, 8, 0.52) 0%, rgba(12, 8, 7, 0.78) 100%), url('./assets/animated/bg_library.webp')",
       }}
     >
-      {screen.kind !== 'battle' && screen.kind !== 'title' && (
+      {screen.kind !== 'battle' && screen.kind !== 'title' && screen.kind !== 'tutorial' && (
         <button
           type="button"
           className="px-btn px-btn-ghost px-btn-sm floating-audio-btn"
@@ -666,6 +675,7 @@ export function App() {
           onAuthSuccess={handleAuthSuccess}
           onLogout={handleLogout}
           onOpenStudy={() => pushScreen({ kind: 'study', returnTo: 'title' })}
+          onOpenTutorial={() => pushScreen({ kind: 'tutorial' })}
           onResumeSaved={handleResumeSaved}
           onStartRun={handleStartRun}
         />
@@ -675,18 +685,35 @@ export function App() {
         <StudyView
           alreadyCompleted={materiCompleted}
           backLabel={screen.returnTo === 'briefing' ? 'Kembali ke Briefing' : 'Kembali'}
+          completeLabel={
+            screen.returnTo === 'briefing'
+              ? 'Kembali ke Briefing Duel'
+              : 'Lanjut ke Tutorial Interaktif'
+          }
           onComplete={handleCompleteMateri}
           onStartAdventure={() => {
             if (screen.returnTo === 'briefing') {
               goBack();
               return;
             }
+            pushScreen({ kind: 'tutorial' });
+          }}
+          onBack={goBack}
+        />
+      )}
+
+      {screen.kind === 'tutorial' && (
+        <TutorialView
+          muted={muted}
+          onToggleMute={handleToggleMute}
+          onStartAdventure={() => {
             removeSave('campaign');
             latestBattleSnapshotRef.current = undefined;
             setRun(createNewRun('campaign'));
             replaceScreen({ kind: 'briefing' });
           }}
           onBack={goBack}
+          onBackTitle={goHome}
         />
       )}
 

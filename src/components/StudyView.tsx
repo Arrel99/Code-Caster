@@ -6,6 +6,7 @@ import { FantasyScroll } from './FantasyScroll';
 interface StudyViewProps {
   alreadyCompleted: boolean;
   backLabel?: string;
+  completeLabel?: string;
   onComplete: () => void;
   onStartAdventure: () => void;
   onBack: () => void;
@@ -116,6 +117,7 @@ const LESSONS: ScrollLesson[] = [
 export function StudyView({
   alreadyCompleted,
   backLabel = 'Kembali',
+  completeLabel = 'Lanjut ke Tutorial Interaktif',
   onComplete,
   onStartAdventure,
   onBack,
@@ -387,7 +389,7 @@ export function StudyView({
                 onStartAdventure();
               }}
             >
-              <Swords size={16} /> Arena Terbuka! Mulai Petualangan
+              <Swords size={16} /> {completeLabel} <ArrowRight size={15} />
             </button>
           )}
         </div>
