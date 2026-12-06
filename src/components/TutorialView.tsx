@@ -194,7 +194,7 @@ export function TutorialView({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <span className="px-badge px-badge-gold">
-              <Sparkles size={12} /> TUTORIAL INTERAKTIF • {step}/5
+              <Sparkles size={12} /> Tutorial
             </span>
             <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
               {[1, 2, 3, 4, 5].map((n) => (

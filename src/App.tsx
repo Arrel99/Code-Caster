@@ -688,7 +688,7 @@ export function App() {
           completeLabel={
             screen.returnTo === 'briefing'
               ? 'Kembali ke Briefing Duel'
-              : 'Lanjut ke Tutorial Interaktif'
+              : 'Lanjut ke Tutorial'
           }
           onComplete={handleCompleteMateri}
           onStartAdventure={() => {

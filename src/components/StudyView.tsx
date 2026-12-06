@@ -117,7 +117,7 @@ const LESSONS: ScrollLesson[] = [
 export function StudyView({
   alreadyCompleted,
   backLabel = 'Kembali',
-  completeLabel = 'Lanjut ke Tutorial Interaktif',
+  completeLabel = 'Lanjut ke Tutorial',
   onComplete,
   onStartAdventure,
   onBack,
